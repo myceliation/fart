@@ -276,10 +276,12 @@
     [/\b(green|toxic|sick|rotten|poison|egg|eggs|sulfur|cabbage|broccoli)\b/, { cloud: 'green', bio: { sulfur: 0.95, srb: 0.85 } }],
     [/\b(methane|cow|cows|fire|flame|burn|lighter)\b/, { bio: { meth: 0.95, fibre: 0.8 } }],
     [/\b(antibiotic|antibiotics|sterile|soap)\b/, { bio: { ferm: 0.08, meth: 0.02, srb: 0.05, acet: 0.05, prot: 0.1 } }],
+    [/\b(huge|massive|cavern|cave|echo|boom|deep|bass)\b/, { synth: { rwidth: 1, rlen: 0.9 } }],
+    [/\b(wobble|wobbly|jelly|bouncy|bounce|baggy)\b/, { synth: { rstretch: 1 } }],
     [/\b(brown|beans|bean|chili|coffee|mud|chocolate)\b/, { cloud: 'brown', bio: { fibre: 0.95, ferm: 0.85 } }]
   ];
   var BUTT_KEYS = ['size', 'width', 'perk', 'proj', 'hips', 'waist', 'thigh', 'firm'];
-  var SYNTH_KEYS = ['cheek', 'haustra', 'length', 'reson', 'flop', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+  var SYNTH_KEYS = ['cheek', 'haustra', 'length', 'reson', 'flop', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'rwidth', 'rlen', 'rstretch', 'rfold'];
 
   /* What the visitor said and what the Oracle answered decide how it changes shape.
      Named cues win; otherwise the words are hashed and a few sliders move. */

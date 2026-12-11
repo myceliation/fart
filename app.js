@@ -12,6 +12,8 @@
     ['Gas', [['push', 'Push', 'How hard the abdomen presses. Louder, and a little higher.'], ['gas', 'Tank size', 'How much gas there is to spend before it runs out. The Microbiome tab sets this.'], ['refill', 'Refill rate', 'How fast the tank recovers between pushes. The Microbiome tab sets this.']]],
     ['Sphincter', [['tension', 'Tension', 'Muscle tone. This is the pitch.'], ['grip', 'Grip', 'How hard it is held shut. A tight grip needs more push to open.'], ['aperture', 'Opening', 'How far it can open.'],
       ['flop', 'Looseness', 'Loose tissue wanders in pitch and stumbles.'], ['wet', 'Moisture', 'Bubbles and sticking.'], ['air', 'Hiss', 'Turbulence in the gap.']]],
+    ['Rectum', [['rwidth', 'Width', 'The ampulla, the chamber just above the valve. A bigger chamber booms lower.'], ['rlen', 'Length', 'How far the rectum runs before the colon proper begins. Longer holds more and booms lower.'],
+      ['rstretch', 'Stretch', 'Stiff walls snap straight into a buzz. Baggy walls take a moment to fill and wobble as they empty.'], ['rfold', 'Folds', 'The three shelves across the rectum, the valves of Houston. Deep folds catch the gas and rattle.']]],
     ['Colon', [['length', 'Gas reach', 'How far up the colon the gas column reaches. The rest is full. A longer column rings lower.'], ['haustra', 'Pouches', 'Depth of the haustra, the pouches along the wall.'], ['reson', 'Resonance', 'How much the colon rings.']]],
     ['Cheeks', [['cheek', 'Mass', 'Heavy cheeks flap slowly and muffle the sound. Linked to cheek size on the Body tab.'], ['spread', 'Clenched to parted', 'Left: pressed together. Right: held apart.', -1, 1]]],
     ['Output', [['volume', 'Volume', '']]]
@@ -36,6 +38,14 @@
       'Megacolon': { length: 0.7, haustra: 0.3, reson: 0.6, d: [1, 1, 0.95, 1, 0.95, 1, 0.9, 0.95] },
       'Drinking straw': { length: 0.5, haustra: 0.05, reson: 0.4, d: [0.45, 0.3, 0.14, 0.1, 0.1, 0.12, 0.15, 0.2] }
     },
+    rectum: {
+      'Standard issue': { rwidth: 0.78, rlen: 0.4, rstretch: 0.5, rfold: 0.3 },
+      'Balloon': { rwidth: 1, rlen: 0.75, rstretch: 0.95, rfold: 0.15 },
+      'Tight and short': { rwidth: 0.25, rlen: 0.05, rstretch: 0.1, rfold: 0.15 },
+      'Pleated': { rwidth: 0.7, rlen: 0.6, rstretch: 0.45, rfold: 1 },
+      'Long chamber': { rwidth: 0.85, rlen: 1, rstretch: 0.6, rfold: 0.4 },
+      'Trampoline': { rwidth: 0.6, rlen: 0.4, rstretch: 1, rfold: 0 }
+    },
     cheeks: {
       'Standard issue': { cheek: 0.5, spread: 0.1, butt: { size: 0.5, proj: 0.5 } },
       'Flat': { cheek: 0.08, spread: 0.4, butt: { size: 0.08, proj: 0.1 } },
@@ -45,24 +55,26 @@
     }
   };
   var RECIPES = {
-    'Classic': ['Standard issue', 'Standard issue', 'Standard issue', 0.6, 0.9],
-    'Squeaker': ['Piccolo', 'Short pipe', 'Flat', 0.75, 0.7],
-    'Motorboat': ['Tuba', 'Long haul', 'Dump truck', 0.5, 1.6],
-    'Wet one': ['Wet gasket', 'Standard issue', 'Standard issue', 0.65, 1.1],
-    'Silent but deadly': ['Slow leak', 'Drinking straw', 'Held apart', 0.2, 1.8],
-    'Machine gun': ['Flutter valve', 'Accordion', 'Standard issue', 0.85, 1.2],
-    'Foghorn': ['Tuba', 'Megacolon', 'Held apart', 1, 1.8]
+    /* sphincter, colon, cheeks, push, seconds to play, rectum */
+    'Classic': ['Standard issue', 'Standard issue', 'Standard issue', 0.6, 0.9, 'Standard issue'],
+    'Squeaker': ['Piccolo', 'Short pipe', 'Flat', 0.75, 0.7, 'Tight and short'],
+    'Motorboat': ['Tuba', 'Long haul', 'Dump truck', 0.5, 1.6, 'Trampoline'],
+    'Wet one': ['Wet gasket', 'Standard issue', 'Standard issue', 0.65, 1.1, 'Pleated'],
+    'Silent but deadly': ['Slow leak', 'Drinking straw', 'Held apart', 0.2, 1.8, 'Tight and short'],
+    'Machine gun': ['Flutter valve', 'Accordion', 'Standard issue', 0.85, 1.2, 'Pleated'],
+    'Foghorn': ['Tuba', 'Megacolon', 'Held apart', 1, 1.8, 'Balloon']
   };
   var SKINS = ['#f3c9b4', '#e2a48a', '#c58a66', '#9a6240', '#6b4226', '#3f2a1e', '#8fd3a8', '#b9a7ff', '#c9ccd1', '#f4a3b4'];
 
   /* ---------- state ---------- */
   var KEY = 'browntrombone.v1';
   var S = { synth: copy(SD), butt: copy(BD), cloud: { mode: 'brown', color: '#c8a2ff', glitter: false, density: 0.6, linger: 0.5, auto: true },
-    bio: { fibre: 0.45, sulfur: 0.3, air: 0.35, ferm: 0.55, meth: 0.25, srb: 0.3, acet: 0.35, prot: 0.3 }, bg: 'studio', room: 'dry', trans: true, reshape: true, turn: true };
+    bio: { fibre: 0.45, sulfur: 0.3, air: 0.35, ferm: 0.55, meth: 0.25, srb: 0.3, acet: 0.35, prot: 0.3 }, bg: 'studio', room: 'dry', trans: false, reshape: true, turn: true, v: 2 };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved) ['synth', 'butt', 'cloud', 'bio'].forEach(function (g) { for (var k in saved[g] || {}) if (k in S[g] && typeof saved[g][k] === typeof S[g][k]) S[g][k] = saved[g][k]; });
     if (saved) ['bg', 'room', 'trans', 'reshape', 'turn'].forEach(function (k) { if (typeof saved[k] === typeof S[k]) S[k] = saved[k]; });
+    if (saved && saved.v !== 2) S.trans = false;      /* the translation used to start switched on */
     if (S.cloud.mode === 'image') S.cloud.mode = 'brown';
   } catch (e) { /* private mode or bad data: start fresh */ }
   var saveT = 0;
@@ -85,9 +97,10 @@
   function showRow(key, v) { var r = rows[key]; if (r && document.activeElement !== r.input) { r.input.value = v; r.out.textContent = Math.round(v * 100); } }
 
   SYNTH_ROWS.forEach(function (g) {
-    var h = document.createElement('h2'); h.textContent = g[0]; $('synthRows').appendChild(h);
+    var box = document.createElement('details'), h = document.createElement('summary');
+    box.className = 'grp'; box.open = true; h.textContent = g[0]; box.appendChild(h); $('synthRows').appendChild(box);
     g[1].forEach(function (r) {
-      addRow($('synthRows'), r[0], r[1], r[2], r[3] === undefined ? 0 : r[3], r[4] === undefined ? 1 : r[4], function () { return S.synth[r[0]]; }, function (v) { var o = {}; o[r[0]] = v; setSynth(o, true); });
+      addRow(box, r[0], r[1], r[2], r[3] === undefined ? 0 : r[3], r[4] === undefined ? 1 : r[4], function () { return S.synth[r[0]]; }, function (v) { var o = {}; o[r[0]] = v; setSynth(o, true); });
     });
   });
   BODY_ROWS.forEach(function (r) { addRow($('bodyRows'), 'b_' + r[0], r[1], r[2], 0, 1, function () { return S.butt[r[0]]; }, function (v) { var o = {}; o[r[0]] = v; setButt(o, true); }); });
@@ -100,7 +113,7 @@
     post({ type: 'set', p: send });
     butt.spread = S.synth.spread;
     if ('cheek' in o && !noLink) setButt({ size: S.synth.cheek }, false, true);
-    if (fromUser && !('refill' in o) && !('gas' in o) && !('push' in o) && !('volume' in o)) { $('modSphincter').value = $('modColon').value = $('modCheeks').value = ''; markRecipe(null); }
+    if (fromUser && !('refill' in o) && !('gas' in o) && !('push' in o) && !('volume' in o)) { $('modSphincter').value = $('modRectum').value = $('modColon').value = $('modCheeks').value = ''; markRecipe(null); }
     save();
   }
   function setButt(o, fromUser, noLink) {
@@ -338,13 +351,28 @@
   brainNote();
 
   /* ---------- controls ---------- */
+  /* On a narrow screen the drawing lives inside the Anatomy or Microbiome tab, whichever is open,
+     so the stage can stay pinned at the top. On a wide screen it sits under the stage. */
+  var narrow = window.matchMedia('(max-width: 900px)'), tab = 'talk';
+  function placeFigure() {
+    var fig = $('fig'), home = narrow.matches && (tab === 'anatomy' || tab === 'bio') ? $('pane-' + tab) : null;
+    if (home) { if (fig.parentNode !== home) home.insertBefore(fig, home.firstChild); }
+    else if (fig.parentNode !== $('side').parentNode) $('side').parentNode.insertBefore(fig, $('side'));
+  }
+  if (narrow.addEventListener) narrow.addEventListener('change', placeFigure); else if (narrow.addListener) narrow.addListener(placeFigure);
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
     b.addEventListener('click', function () {
+      tab = b.getAttribute('data-tab');
       Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.className = 'pane' + (p.id === 'pane-' + b.getAttribute('data-tab') ? ' on' : ''); });
+      Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.className = 'pane' + (p.id === 'pane-' + tab ? ' on' : ''); });
+      placeFigure();
     });
   });
-  [['modSphincter', 'sphincter'], ['modColon', 'colon'], ['modCheeks', 'cheeks']].forEach(function (pair) {
+  placeFigure();
+  /* a long press should push or poke, not open a menu or select text */
+  ['stage', 'push', 'diagram'].forEach(function (id) { $(id).addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
+  $('stage').addEventListener('pointerdown', function () { setTimeout(function () { $('hint').className = 'gone'; }, 2500); }, { once: true });
+  [['modSphincter', 'sphincter'], ['modRectum', 'rectum'], ['modColon', 'colon'], ['modCheeks', 'cheeks']].forEach(function (pair) {
     var sel = $(pair[0]); sel.innerHTML = '<option value="">(your own)</option>';
     Object.keys(MODULES[pair[1]]).forEach(function (n) { var o = document.createElement('option'); o.textContent = n; o.value = n; sel.appendChild(o); });
     sel.addEventListener('change', function () { var v = sel.value; if (v) { applyModule(pair[1], v); sel.value = v; markRecipe(null); } });
@@ -359,8 +387,8 @@
     var b = document.createElement('button'); b.type = 'button'; b.textContent = name;
     b.addEventListener('click', function () {
       var r = RECIPES[name];
-      applyModule('sphincter', r[0]); applyModule('colon', r[1]); applyModule('cheeks', r[2]); setSynth({ push: r[3] }, false, true);
-      $('modSphincter').value = r[0]; $('modColon').value = r[1]; $('modCheeks').value = r[2]; markRecipe(name);
+      applyModule('sphincter', r[0]); applyModule('rectum', r[5]); applyModule('colon', r[1]); applyModule('cheeks', r[2]); setSynth({ push: r[3] }, false, true);
+      $('modSphincter').value = r[0]; $('modRectum').value = r[5]; $('modColon').value = r[1]; $('modCheeks').value = r[2]; markRecipe(name);
       demo(r[4]);
     });
     $('recipes').appendChild(b);
@@ -511,19 +539,28 @@
     for (i = 0; i < 16; i++) dg.out.push({ y: Math.random(), o: Math.random() * 2 - 1 });
     for (k in BIO_COL) { dg.bugs[k] = []; for (i = 0; i < 44; i++) dg.bugs[k].push({ f: 0.07 + 0.93 * Math.pow(Math.random(), 0.62), o: (Math.random() < 0.5 ? -1 : 1) * Math.sqrt(Math.random()), ph: Math.random() * 6.28 }); }
   })();
-  function pouch(f) { return f < 0.09 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * 2 * 23 * f); }
-  function tubeHW(f) {       /* half-width of the lumen at path position f, in units of the drawing's height */
-    var p = S.synth, g = clamp(f, 0, 1) * 7, a = Math.floor(g), b = Math.min(7, a + 1), t = g - a;
-    var taper = f < 0.04 ? 0.4 + 0.6 * f / 0.04 : 1;
-    return (0.3 + 0.7 * (p['d' + a] * (1 - t) + p['d' + b] * t) * (1 - p.haustra * 0.5 * pouch(f))) * 0.058 * taper;
+  var COARSE = window.matchMedia && matchMedia('(pointer: coarse)').matches, HANDLE_R = COARSE ? 7.5 : 5, HIT = COARSE ? 26 : 15;
+  function rectF() { return Engine.rectFrac(S.synth); }
+  function knotF(i) { var rf = rectF(); return rf + (1 - rf) * i / 7; }     /* where width handle i sits */
+  function rectHandleF() { return rectF() * 0.3; }
+  function hwFromD(d, f) { return (0.3 + 0.7 * d) * 0.058 * (f < 0.02 ? 0.5 + 0.5 * f / 0.02 : 1); }
+  function tubeHW(f) { f = clamp(f, 0, 1); return hwFromD(Engine.profile(S.synth, f), f); }   /* half-width of the lumen, in units of the drawing's height: the same shape the sound uses */
+  /* the setting for key that makes the lumen at f this half-width (the shape is linear in each key there) */
+  function solveWidth(key, f, hw) {
+    var taper = f < 0.02 ? 0.5 + 0.5 * f / 0.02 : 1, want = (hw / (0.058 * taper) - 0.3) / 0.7;
+    var trial = copy(S.synth); trial[key] = 1; var unit = Engine.profile(trial, f) || 1;
+    return clamp(want / unit, 0, 1);
   }
   function geometry() {
     var c = dg.c, W = c.clientWidth, H = c.clientHeight, p = S.synth;
     var bh = Math.min(H - 14, (W * 0.66) / ASPECT), ox = 4, oy = (H - bh) / 2;
     var px0 = ox + bh * ASPECT + 8, cx = (px0 + W) / 2, y0 = 26, y1 = H * 0.40, y2 = H * 0.70, rC = 34 + 46 * p.cheek;
-    return { W: W, H: H, bh: bh, ox: ox, oy: oy, reach: (10 + p.length * 170) / 180, px0: px0, cx: cx, y0: y0, y1: y1, y2: y2, rC: rC,
+    var G = { W: W, H: H, bh: bh, ox: ox, oy: oy, reach: (10 + p.length * 170) / 180, px0: px0, cx: cx, y0: y0, y1: y1, y2: y2, rC: rC,
       gapMax: 3 + 22 * p.aperture, th: 9 + 15 * p.grip,
+      rwMax: Math.max(24, Math.min((W - px0) / 2 - 4, 84) - 8), rw: 0, yTop: (y1 - 26) - ((y1 - 26) - (y0 - 6)) * (0.35 + 0.65 * p.rlen),
       pt: function (f, off) { var k = clamp(Math.round(f * (PATH.M - 1)), 0, PATH.M - 1); off = off || 0; return [ox + (PATH.X[k] + PATH.NX[k] * off) * bh, oy + (PATH.Y[k] + PATH.NY[k] * off) * bh]; } };
+    G.rw = 12 + (G.rwMax - 12) * p.rwidth;     /* the rectum's half-width in the enlarged view uses all the room there is */
+    return G;
   }
   function tubePoly(x, g, f0, f1, extra) {
     var M = PATH.M, a = Math.round(f0 * (M - 1)), b = Math.round(f1 * (M - 1)), k, q;
@@ -533,6 +570,7 @@
     x.closePath();
   }
   function drawDiagram(dt) {
+    if (dg.c.clientWidth < 20) return;     /* in a closed tab */
     var c = dg.c, dpr = Math.min(window.devicePixelRatio || 1, 2), g = dg.geo = geometry(), p = S.synth, i, f, q, k, now = performance.now() / 1000;
     if (c.width !== Math.round(g.W * dpr) || c.height !== Math.round(g.H * dpr)) { c.width = Math.round(g.W * dpr); c.height = Math.round(g.H * dpr); }
     var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, g.W, g.H);
@@ -561,12 +599,21 @@
     /* semilunar folds between the pouches, and one of the three taeniae */
     x.strokeStyle = '#d98b84'; x.lineWidth = 1.4;
     for (i = 3; i <= 23; i++) {
-      f = i / 23; if (f < 0.09) continue;
+      f = i / 23; if (f < rectF() + 0.01) continue;
       var hw = tubeHW(f), dep = hw * (0.25 + 0.5 * p.haustra);
       [-1, 1].forEach(function (s) { var a = g.pt(f, s * hw), b = g.pt(f, s * (hw - dep)); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); });
     }
     x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 2; x.beginPath();
-    for (k = Math.round(0.1 * (PATH.M - 1)); k < PATH.M; k++) { q = g.pt(k / (PATH.M - 1)); x.lineTo(q[0], q[1]); } x.stroke();
+    for (k = Math.round((rectF() + 0.01) * (PATH.M - 1)); k < PATH.M; k++) { q = g.pt(k / (PATH.M - 1)); x.lineTo(q[0], q[1]); } x.stroke();
+    /* the rectum: its three folds, alternately from each side, and where it ends */
+    var rf = rectF();
+    x.strokeStyle = '#c9706c'; x.lineWidth = 2;
+    Engine.FOLDS.forEach(function (fr, n) {
+      var ff = fr * rf, side = n === 1 ? 1 : -1, hw2 = tubeHW(ff), a = g.pt(ff, side * hw2), b = g.pt(ff, side * hw2 * (1 - 0.15 - 0.75 * p.rfold));
+      if (p.rfold > 0.03) { x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
+    });
+    x.setLineDash([3, 3]); x.strokeStyle = 'rgba(43,27,23,.45)'; x.lineWidth = 1;
+    var j1 = g.pt(rf, tubeHW(rf) + wall), j2 = g.pt(rf, -tubeHW(rf) - wall); x.beginPath(); x.moveTo(j1[0], j1[1]); x.lineTo(j2[0], j2[1]); x.stroke(); x.setLineDash([]);
     /* residents */
     for (k in BIO_COL) {
       var n = Math.round(44 * S.bio[k]); x.fillStyle = BIO_COL[k];
@@ -589,17 +636,19 @@
     /* width handles: white where they shape the sound, grey where the colon is full */
     x.lineWidth = 1.5;
     for (i = 0; i < 8; i++) {
-      f = i / 7; q = g.pt(f, -(tubeHW(f) + wall + 3 / g.bh));
-      x.fillStyle = f <= g.reach + 0.07 ? '#fff' : '#cfc4be'; x.strokeStyle = '#2b1b17'; x.beginPath(); x.arc(q[0], q[1], 5, 0, 7); x.fill(); x.stroke();
+      f = knotF(i); q = g.pt(f, -(tubeHW(f) + wall + 3 / g.bh));
+      x.fillStyle = f <= g.reach + 0.07 ? '#fff' : '#cfc4be'; x.strokeStyle = '#2b1b17'; x.beginPath(); x.arc(q[0], q[1], HANDLE_R, 0, 7); x.fill(); x.stroke();
     }
+    f = rectHandleF(); q = g.pt(f, tubeHW(f) + wall + 3 / g.bh);      /* the rectum's own width handle, pink */
+    x.fillStyle = '#f4a3b4'; x.beginPath(); x.arc(q[0], q[1], HANDLE_R, 0, 7); x.fill(); x.stroke();
     /* names */
     x.font = '10px Verdana, sans-serif'; x.fillStyle = '#4a3a35'; x.strokeStyle = 'rgba(74,58,53,.5)'; x.lineWidth = 0.8;
     LABELS.forEach(function (L) {
-      var tx = g.ox + L[1] * ASPECT * g.bh, ty = g.oy + L[2] * g.bh, to = g.pt(L[4]);
+      var at = L[0] === 'rectum' ? rectF() * 0.5 : L[4], tx = g.ox + L[1] * ASPECT * g.bh, ty = g.oy + L[2] * g.bh, to = g.pt(at);
       x.textAlign = L[3]; x.fillText(L[0], tx, ty);
       var w = x.measureText(L[0]).width, ax = L[3] === 'left' ? tx - 3 : L[3] === 'right' ? tx + 3 : tx, sx = L[3] === 'center' ? tx : ax, sy = ty - 3;
       if (L[3] === 'center') sy = to[1] < ty ? ty - 11 : ty + 3;
-      var dx = to[0] - sx, dy = to[1] - sy, dl = Math.hypot(dx, dy) || 1, stop = Math.max(0, dl - tubeHW(L[4]) * g.bh - 5);
+      var dx = to[0] - sx, dy = to[1] - sy, dl = Math.hypot(dx, dy) || 1, stop = Math.max(0, dl - tubeHW(at) * g.bh - 5);
       if (stop > 4) { x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + dx / dl * stop, sy + dy / dl * stop); x.stroke(); }
       void w;
     });
@@ -613,11 +662,27 @@
     /* surrounding tissue */
     x.fillStyle = '#fbe6d8'; x.beginPath(); x.moveTo(cx - half, g.y0 - 6); x.lineTo(cx + half, g.y0 - 6); x.lineTo(cx + half, g.y2 + 4); x.lineTo(cx - half, g.y2 + 4); x.closePath(); x.fill();
     /* rectum: wide above, funnelling into the canal */
-    var rw = Math.min(half - 8, 16 + 44 * p.d0), cw = Math.max(1.2, gap / 2);
-    x.beginPath(); x.moveTo(cx - rw, g.y0 - 6); x.lineTo(cx - rw, g.y1 - 26); x.quadraticCurveTo(cx - rw, g.y1, cx - cw, g.y1 + 6); x.lineTo(cx - cw, g.y2 + 4);
-    x.lineTo(cx + cw, g.y2 + 4); x.lineTo(cx + cw, g.y1 + 6); x.quadraticCurveTo(cx + rw, g.y1, cx + rw, g.y1 - 26); x.lineTo(cx + rw, g.y0 - 6); x.closePath();
+    var rw = g.rw, cw = Math.max(1.2, gap / 2), sw = Math.min(rw, 7 + 22 * p.d0), yT = g.yTop;
+    /* sigmoid colon above, the rectum swelling below it, funnelling into the canal */
+    x.beginPath(); x.moveTo(cx - sw, g.y0 - 6); x.lineTo(cx - sw, yT - 12); x.quadraticCurveTo(cx - rw, yT - 6, cx - rw, yT + 10); x.lineTo(cx - rw, g.y1 - 26);
+    x.quadraticCurveTo(cx - rw, g.y1, cx - cw, g.y1 + 6); x.lineTo(cx - cw, g.y2 + 4);
+    x.lineTo(cx + cw, g.y2 + 4); x.lineTo(cx + cw, g.y1 + 6); x.quadraticCurveTo(cx + rw, g.y1, cx + rw, g.y1 - 26);
+    x.lineTo(cx + rw, yT + 10); x.quadraticCurveTo(cx + rw, yT - 6, cx + sw, yT - 12); x.lineTo(cx + sw, g.y0 - 6); x.closePath();
     x.fillStyle = '#fff6f1'; x.fill(); x.fillStyle = 'rgba(' + gasCol + ',' + (0.12 + 0.5 * press) + ')'; x.fill();
     x.strokeStyle = '#a8504f'; x.lineWidth = 3; x.stroke(); x.strokeStyle = '#f0a9a0'; x.lineWidth = 1.6; x.stroke();
+    /* the folds of the rectum: shelves from alternate sides */
+    if (p.rfold > 0.03) {
+      x.fillStyle = '#f0a9a0'; x.strokeStyle = '#a8504f'; x.lineWidth = 1;
+      [0.25, 0.5, 0.75].forEach(function (fr, n) {
+        var yy = yT + 12 + (g.y1 - 40 - yT) * fr, side = n === 1 ? 1 : -1, len = (0.15 + 0.75 * p.rfold) * rw;
+        x.beginPath(); x.moveTo(cx + side * rw, yy - 4); x.quadraticCurveTo(cx + side * (rw - len), yy - 2, cx + side * (rw - len), yy + 1);
+        x.quadraticCurveTo(cx + side * (rw - len * 0.6), yy + 5, cx + side * rw, yy + 4); x.closePath(); x.fill(); x.stroke();
+      });
+    }
+    /* handles: the rectum's width (pink) and where it ends (dark) */
+    x.lineWidth = 1.5; x.strokeStyle = '#2b1b17';
+    x.fillStyle = '#f4a3b4'; x.beginPath(); x.arc(cx + rw, (yT + g.y1 - 26) / 2, HANDLE_R, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = '#2b1b17'; x.beginPath(); x.arc(cx - rw, yT + 10, HANDLE_R - 1, 0, 7); x.fill();
     /* levator ani slings, external sphincter (striped, voluntary), internal sphincter (smooth) */
     x.strokeStyle = '#c98d86'; x.lineWidth = 6;
     [-1, 1].forEach(function (s) { x.beginPath(); x.moveTo(cx + s * (cw + 14 + g.th), g.y1 + 14); x.lineTo(cx + s * half, g.y1 - 30); x.stroke(); });
@@ -650,7 +715,8 @@
       }
     }
     x.fillStyle = '#4a3a35'; x.textAlign = 'left';
-    x.fillText('rectum', g.px0 + 2, g.y0 + 6);
+    x.fillText('sigmoid', g.px0 + 2, g.y0 + 2);
+    x.textAlign = 'center'; x.fillStyle = '#8a6a60'; x.fillText('rectum', cx, Math.max(yT + 22, g.y1 - 44)); x.fillStyle = '#4a3a35'; x.textAlign = 'left';
     x.fillText('levator ani', g.px0 + 2, g.y1 - 34);
     x.textAlign = 'right'; x.fillText('internal', g.W - 3, g.y1 + 22); x.fillText('sphincter', g.W - 3, g.y1 + 33);
     x.textAlign = 'left'; x.fillText('external', g.px0 + 2, (g.y1 + g.y2) / 2 + 12); x.fillText('sphincter', g.px0 + 2, (g.y1 + g.y2) / 2 + 23);
@@ -664,10 +730,12 @@
   }
   function dgApply(q) {
     var g = dg.geo, d = dg.drag, o = {};
-    if (d.kind === 'dot') {
-      var f = d.i / 7, c0 = g.pt(f), dist = Math.hypot(q.x - c0[0], q.y - c0[1]) / g.bh - 3.2 / g.bh - 3 / g.bh, taper = f < 0.04 ? 0.4 : 1;
-      o['d' + d.i] = clamp((dist / (0.058 * taper) - 0.3) / 0.7 / (1 - S.synth.haustra * 0.5 * pouch(f)), 0, 1);
-    } else if (d.kind === 'reach') o.length = clamp((nearestF(q).f * 180 - 10) / 170, 0, 1);
+    if (d.kind === 'dot' || d.kind === 'rdot') {
+      var f = d.kind === 'dot' ? knotF(d.i) : rectHandleF(), c0 = g.pt(f), hw = Math.hypot(q.x - c0[0], q.y - c0[1]) / g.bh - 6.2 / g.bh;
+      if (d.kind === 'dot') o['d' + d.i] = solveWidth('d' + d.i, f, hw); else o.rwidth = solveWidth('rwidth', f, hw);
+    } else if (d.kind === 'rwidth') o.rwidth = clamp((Math.abs(q.x - g.cx) - 12) / (g.rwMax - 12), 0, 1);
+    else if (d.kind === 'rlen') o.rlen = clamp((((g.y1 - 26) - q.y) / ((g.y1 - 26) - (g.y0 - 6)) - 0.35) / 0.65, 0, 1);
+    else if (d.kind === 'reach') o.length = clamp((nearestF(q).f * 180 - 10) / 170, 0, 1);
     else if (d.kind === 'valve') o.aperture = clamp((2 * Math.abs(q.x - g.cx) - 3) / 22, 0.02, 1);
     else if (d.kind === 'cheeks') { var a = Math.abs(q.x - g.cx); o.spread = a < 3 ? clamp(a / 3 - 1, -1, 0) : clamp((2 * a - 3) / 30, 0, 1); }
     else return;
@@ -675,12 +743,20 @@
   }
   dg.c.addEventListener('pointerdown', function (e) {
     var g = dg.geo; if (!g) return;
-    var q = dgPos(e), best = -1, bd = 15, i;
-    if (q.x >= g.px0 - 4) dg.drag = { kind: q.y < g.y1 + 6 ? 'push' : q.y < g.y2 ? 'valve' : 'cheeks' };
-    else {
-      for (i = 0; i < 8; i++) { var f = i / 7, h = g.pt(f, -(tubeHW(f) + 6.2 / g.bh)), dd = Math.hypot(q.x - h[0], q.y - h[1]); if (dd < bd) { bd = dd; best = i; } }
+    var q = dgPos(e), best = -1, bd = HIT, i;
+    if (q.x >= g.px0 - 4) {
+      var midY = (g.yTop + g.y1 - 26) / 2;
+      if (Math.hypot(q.x - (g.cx - g.rw), q.y - (g.yTop + 10)) < HIT) dg.drag = { kind: 'rlen' };
+      else if (Math.hypot(q.x - (g.cx + g.rw), q.y - midY) < HIT || (q.y > g.yTop && q.y < g.y1 - 20 && Math.abs(Math.abs(q.x - g.cx) - g.rw) < 9)) dg.drag = { kind: 'rwidth' };
+      else dg.drag = { kind: q.y < g.y1 + 6 ? 'push' : q.y < g.y2 ? 'valve' : 'cheeks' };
+    } else {
+      for (i = 0; i < 9; i++) {
+        var f = i < 8 ? knotF(i) : rectHandleF(), h = g.pt(f, (i < 8 ? -1 : 1) * (tubeHW(f) + 6.2 / g.bh)), dd = Math.hypot(q.x - h[0], q.y - h[1]);
+        if (dd < bd) { bd = dd; best = i; }
+      }
       var r = g.pt(Math.min(1, g.reach), tubeHW(g.reach) + 6.4 / g.bh), near = nearestF(q);
-      if (Math.hypot(q.x - r[0], q.y - r[1]) < 13) dg.drag = { kind: 'reach' };
+      if (Math.hypot(q.x - r[0], q.y - r[1]) < Math.max(13, HIT - 6)) dg.drag = { kind: 'reach' };
+      else if (best === 8) dg.drag = { kind: 'rdot' };
       else if (best >= 0) dg.drag = { kind: 'dot', i: best };
       else if (near.d < tubeHW(near.f) * g.bh + 4) dg.drag = { kind: near.f <= g.reach ? 'push' : 'reach' };
       else return;
@@ -700,7 +776,7 @@
   $('optTrans').checked = S.trans; $('optReshape').checked = S.reshape; $('optTurn').checked = S.turn; $('optRing').checked = S.butt.ring > 0;
   setCloudMode(S.cloud.mode); setBg(S.bg); setRoom(S.room); applyOpts(); setBio({}, true);
   if (!butt.ok) note('This browser could not start WebGL, so the specimen is not drawn. The sound and the plan still work.' + (butt.error ? ' (' + butt.error + ')' : ''));
-  note('The Oracle is in. It speaks Flatulese; a translation is given underneath. Ask it something, or hold PUSH.');
+  note('The Oracle is in. It speaks only Flatulese; tick the box below for an English translation. Ask it something, or hold PUSH.');
 
   var last = performance.now(), gaugeFill = $('gauge').firstElementChild, cloudEl = $('cloud');
   function tick(dt, now) {
@@ -722,5 +798,5 @@
   requestAnimationFrame(frame);
 
   /* for the console, and for anyone who wants to script it */
-  window.BrownTrombone = { state: S, setSynth: setSynth, setBio: setBio, gasMix: gasMix, setButt: setButt, setCloudMode: setCloudMode, setBg: setBg, ask: ask, step: function (dt) { tick(dt || 1 / 60, performance.now()); }, butt: butt, cloud: cloud, brain: brain, audio: A, meter: function () { return meter; } };
+  window.BrownTrombone = { state: S, setSynth: setSynth, setBio: setBio, gasMix: gasMix, setButt: setButt, setCloudMode: setCloudMode, setBg: setBg, ask: ask, step: function (dt) { tick(dt || 1 / 60, performance.now()); }, butt: butt, cloud: cloud, brain: brain, audio: A, meter: function () { return meter; }, diagram: function () { return dg.geo; } };
 })();

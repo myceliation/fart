@@ -3,8 +3,9 @@
 A rear end that answers in farts. Live at <https://myceliation.github.io/fart/>.
 
 You type or speak to it. It writes an answer in English, then says that answer through a
-physical model of a fart, with the English shown underneath as a translation. You can also
-hold PUSH and play it by hand.
+physical model of a fart. An English translation can be shown underneath (it starts off).
+You can also hold PUSH and play it by hand. On a phone the body stays pinned at the top
+while the controls scroll underneath.
 
 ## What is in it
 
@@ -41,7 +42,11 @@ Pictures chosen for the cloud or the backdrop stay on the visitor's computer.
   when it shuts. The air beyond it has inertia, which is what keeps it buzzing (the same
   mechanism as a brass player's lips). Tension sets the pitch, from about 25 to 390 pulses a second.
 - **Colon.** A waveguide of up to 180 sections, about 1.3 m at 48 kHz, with eight adjustable
-  diameters and haustra. Only the part that holds gas takes part. The rectum has no haustra.
+  diameters and haustra. Only the part that holds gas takes part.
+- **Rectum.** Its own chamber at the bottom of the waveguide, with no haustra: width, length,
+  wall stretch and three transverse folds (the valves of Houston). The chamber also rings as a
+  bottle whose neck is the canal, so a bigger rectum booms lower; a baggy wall fills slowly
+  and wobbles; deep folds catch the gas and rattle.
 - **Microbiome.** Fermenters make hydrogen and carbon dioxide from fibre. Methanogens,
   sulphate reducers and acetogens compete for the hydrogen. The resulting mixture sets the
   volume of gas, the smell, and the speed of sound in the colon. The numbers are illustrative.

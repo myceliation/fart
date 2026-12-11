@@ -15,8 +15,8 @@
   header { padding: 14px 20px 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
   h1 { margin: 0; font-size: 2em; font-weight: normal; letter-spacing: -.01em; }
   header p { margin: 0; color: #6d564e; }
-  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 16px; padding: 8px 20px 20px; max-width: 1500px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 8px 10px 20px; } h1 { font-size: 1.6em; } }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "stage side" "fig side"; gap: 0 16px; align-items: start; padding: 8px 20px 20px; max-width: 1500px; }
+  #stage { grid-area: stage; } #fig { grid-area: fig; } #side { grid-area: side; min-width: 0; }
 
   #stage { position: relative; height: min(62vh, 620px); min-height: 340px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background-size: cover; background-position: center; touch-action: none; user-select: none; }
   #stage.bg-studio { background: radial-gradient(ellipse at 50% 35%, #fff 0%, #f7e7e0 55%, #e9cfc4 100%); }
@@ -50,10 +50,16 @@
   .tabs button { font: inherit; padding: 6px 11px; border: 1px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--soft); cursor: pointer; margin-bottom: -1px; color: var(--ink); }
   .tabs button[aria-selected="true"] { background: var(--paper); border-bottom: 1px solid var(--paper); font-weight: bold; }
   .pane { display: none; padding: 12px 2px 0; } .pane.on { display: block; }
+  details.grp { margin: 8px 0 0; border-top: 1px solid var(--line); }
+  details.grp > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.02em; padding: 6px 0 2px; }
+  details.grp > summary::-webkit-details-marker { display: none; }
+  details.grp > summary::after { content: "\2212"; font: bold 16px Verdana, sans-serif; color: #9a827a; width: 1.2em; text-align: center; }
+  details.grp:not([open]) > summary::after { content: "+"; }
+  details.grp p.gnote { margin: 0 0 4px; font: 12px/1.4 Verdana, sans-serif; color: #6d564e; }
   h2 { font-size: 1.02em; margin: 16px 0 4px; border-bottom: 1px solid var(--line); } h2:first-child { margin-top: 0; }
   .row { display: grid; grid-template-columns: 9.5em 1fr 2.6em; align-items: center; gap: 8px; margin: 3px 0; font: 13px Verdana, sans-serif; }
   .row output { text-align: right; color: #6d564e; font-variant-numeric: tabular-nums; }
-  input[type=range] { width: 100%; accent-color: var(--deep); margin: 0; }
+  input[type=range] { width: 100%; accent-color: var(--deep); margin: 0; touch-action: pan-y; }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
   .chips button, .btn { font: 13px Verdana, sans-serif; padding: 4px 10px; border: 1px solid var(--ink); border-radius: 14px; background: #fff; cursor: pointer; color: var(--ink); }
   .chips button:hover, .btn:hover { background: var(--pink); } .chips button.on { background: var(--ink); color: #fff; }
@@ -67,9 +73,20 @@
   #gasLegend, #bioRead { font: 12px/1.7 Verdana, sans-serif; }
   #gasLegend span { margin-right: 10px; white-space: nowrap; } #gasLegend b { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 1px solid rgba(0,0,0,.3); }
   #bioRead { margin: 6px 0 2px; } #bioRead span { display: block; }
-  @media (max-width: 900px) { #diagram { height: 300px; } }
-  @media (pointer: coarse) { .kbd { display: none; } }
-  @media (max-width: 560px) { #hint { top: 36px; left: 10px; right: auto; } }
+  /* fingers: bigger targets, and no text selection when holding things down */
+  button, summary, .tabs, .chips, .row label, label.chk, #stage, #diagram, #push { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #hint { transition: opacity .6s; } #hint.gone { opacity: 0; pointer-events: none; }
+  @media (pointer: coarse) {
+    .kbd { display: none; }
+    .tabs button { padding: 10px 12px; }
+    .row { grid-template-columns: 7.6em 1fr 2.2em; min-height: 42px; margin: 0; }
+    input[type=range] { height: 34px; }
+    .chips { gap: 7px; } .chips button, .btn { padding: 9px 14px; font-size: 14px; border-radius: 18px; }
+    .slot { margin: 7px 0; } select { padding: 9px 6px; font-size: 15px; }
+    label.chk { padding: 7px 0; } label.chk input { width: 20px; height: 20px; vertical-align: -4px; margin: 0 8px 0 0; }
+    details.grp > summary { padding: 10px 0 4px; }
+    #say input, #say button { min-height: 44px; }
+  }
 
   #log { height: min(38vh, 360px); min-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 8px 10px; }
   #log p { margin: 0 0 9px; } #log .you { color: #4a3a35; font: 14px Verdana, sans-serif; } #log .you::before { content: "you: "; color: #9a827a; }
@@ -82,6 +99,23 @@
   progress { width: 100%; height: 10px; }
   details { margin-top: 14px; } summary { cursor: pointer; } details p { font-size: .92em; margin: .5em 0; }
   footer { padding: 0 20px 24px; font-size: .86em; color: #6d564e; }
+
+  /* phones and narrow windows: kept last so they win */
+  @media (max-width: 900px) {
+    main { display: block; padding: 0 10px 20px; }   /* not a grid here: a sticky grid item could not leave its own row */
+    header { padding: 10px 12px 6px; } h1 { font-size: 1.5em; } header p { font-size: .9em; }
+    /* the specimen stays in view while the controls scroll underneath */
+    #stage { position: sticky; top: 0; z-index: 20; height: 42vh; min-height: 240px; margin: 0 -10px 10px; border-width: 0 0 1px; border-radius: 0 0 10px 10px; box-shadow: 0 6px 14px rgba(43,27,23,.2); }
+    #pane-anatomy #fig, #pane-bio #fig { margin: 0 0 10px; }
+    main > #fig { display: none; }     /* on a phone the drawing appears inside the Anatomy and Microbiome tabs */
+    #log { height: 26vh; min-height: 140px; }
+    #push { width: 108px; height: 64px; }
+    #subs { right: 124px; }
+  }
+  @media (max-width: 560px) { header p { display: none; } .tabs { gap: 3px; } .tabs button { padding: 10px 6px; font-size: 14px; } }
+  @media (max-width: 900px) { .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tabs button { flex: 1 0 auto; } }
+  @media (max-width: 900px) { #diagram { height: 300px; } }
+  @media (max-width: 560px) { #hint { top: 36px; left: 10px; right: auto; } }
 </style>
 </head>
 <body>
@@ -91,7 +125,6 @@
 </header>
 
 <main>
-  <div>
     <div id="stage" class="bg-studio">
       <canvas id="cloud"></canvas>
       <canvas id="butt"></canvas>
@@ -101,13 +134,12 @@
       <div id="subs"><div id="ono"></div><div id="trans"></div></div>
       <button id="push" type="button" title="Hold to push. The Space bar does the same.">PUSH<small>hold<span class="kbd">, or hold Space</span></small></button>
     </div>
-    <figure>
+    <figure id="fig">
       <canvas id="diagram"></canvas>
-      <figcaption>The large intestine from the front, and the anal canal enlarged. Drag a white dot to widen or narrow that stretch of colon. Drag the black marker to set how far up the gas reaches. In the enlarged view, drag sideways across the canal to set how far it opens, and across the cheeks to clench or part them. Press on the gas to push.</figcaption>
+      <figcaption>The large intestine from the front, and the bottom end enlarged. Drag a white dot to widen or narrow the colon, the pink dots to widen the rectum, and the black markers to set how far up the gas reaches and where the rectum ends. In the enlarged view, drag sideways across the canal to set how far it opens, and across the cheeks to clench or part them. Press on the gas to push.</figcaption>
     </figure>
-  </div>
 
-  <div>
+  <div id="side">
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="talk" aria-selected="true">Talk</button>
       <button type="button" role="tab" data-tab="anatomy" aria-selected="false">Anatomy</button>
@@ -123,7 +155,7 @@
         <button id="mic" type="button" title="Speak instead of typing">mic</button>
         <button type="submit">Ask</button>
       </form>
-      <label class="chk"><input type="checkbox" id="optTrans" checked> Show the translation</label>
+      <label class="chk"><input type="checkbox" id="optTrans"> Show the English translation</label>
       <label class="chk"><input type="checkbox" id="optReshape" checked> Let each answer change the Oracle's shape and plumbing</label>
       <h2>Brain</h2>
       <p class="note" id="brainNote"></p>
@@ -137,6 +169,7 @@
       <div class="chips" id="recipes"></div>
       <h2>Parts</h2>
       <div class="slot"><label for="modSphincter">Sphincter</label><select id="modSphincter"></select></div>
+      <div class="slot"><label for="modRectum">Rectum</label><select id="modRectum"></select></div>
       <div class="slot"><label for="modColon">Colon</label><select id="modColon"></select></div>
       <div class="slot"><label for="modCheeks">Cheeks</label><select id="modCheeks"></select></div>
       <div id="synthRows"></div>

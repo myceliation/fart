@@ -29,7 +29,11 @@
     csound: 0.3,     /* speed of sound in the gas: 0.3 is air, hydrogen is faster, carbon dioxide slower */
     haustra: 0.4,    /* pouch depth along the colon */
     reson: 0.5,      /* how strongly the colon talks back to the valve */
-    d0: 0.75, d1: 0.8, d2: 0.55, d3: 0.6, d4: 0.5, d5: 0.6, d6: 0.55, d7: 0.6,
+    d0: 0.75, d1: 0.8, d2: 0.55, d3: 0.6, d4: 0.5, d5: 0.6, d6: 0.55, d7: 0.6,   /* colon widths, rectosigmoid to caecum */
+    rwidth: 0.78,    /* rectum: width of the ampulla, the chamber just above the valve */
+    rlen: 0.4,       /* rectum: length before the colon proper begins */
+    rstretch: 0.5,   /* rectum: how far the wall gives under pressure (baggy .. stiff is 1 .. 0) */
+    rfold: 0.3,      /* rectum: depth of the three transverse folds (valves of Houston) */
     cheek: 0.5,      /* cheek mass: flap rate and muffling */
     spread: 0.1,     /* -1 clenched .. 1 held apart */
     gas: 0.7,        /* reservoir size */
@@ -64,6 +68,8 @@
     this.bp1 = 0; this.bp2 = 0;        /* hiss band-pass state */
     this.lp1 = 0; this.lp2 = 0;        /* cheek low-pass */
     this.rum = 0;                      /* body rumble low-pass */
+    this.hb1 = 0; this.hb2 = 0;        /* rectal chamber resonance */
+    this.wph = 0;                      /* rectal wall wobble */
     this.dcx = 0; this.dcy = 0; this.prevU = 0;
     this.blips = [];
     /* meters */
@@ -72,6 +78,26 @@
   }
 
   Engine.DEFAULTS = DEFAULTS;
+
+  /* The shape of the organ, shared with the drawing so that the picture is the model.
+     pos runs from 0 at the anus to 1 at the caecum. The rectum takes the first stretch:
+     narrow where it meets the canal, swelling into the ampulla, then easing into the colon. */
+  function rectFrac(p) { return 0.04 + 0.12 * p.rlen; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  var FOLDS = [0.42, 0.6, 0.8];
+  function profile(p, pos) {
+    var rf = rectFrac(p), u = clamp((pos - rf) / (1 - rf), 0, 1);
+    var f = u * (NSEG - 1), a = Math.floor(f), b = Math.min(NSEG - 1, a + 1), t = f - a;
+    var dc = p['d' + a] * (1 - t) + p['d' + b] * t;
+    if (pos >= rf) return dc * (1 - p.haustra * 0.55 * (0.5 + 0.5 * Math.cos(TAU * 23 * pos)));
+    var r = pos / rf, d = p.rwidth * (0.55 + 0.45 * smooth(0, 0.22, r));
+    d += (dc - d) * smooth(0.6, 1, r);
+    for (var i = 0; i < 3; i++) { var z = (r - FOLDS[i]) / 0.05; d *= 1 - p.rfold * 0.5 * Math.exp(-0.5 * z * z); }
+    return d;
+  }
+  Engine.profile = profile;
+  Engine.rectFrac = rectFrac;
+  Engine.FOLDS = FOLDS;
   Engine.KEYS = KEYS;
   Engine.NSEG = NSEG;
 
@@ -86,7 +112,7 @@
       if (!(key in this.p)) continue;
       var v = +obj[key]; if (v !== v) continue;
       this.p[key] = key === 'spread' ? clamp(v, -1, 1) : clamp(v, 0, 1);
-      if (key === 'length' || key === 'haustra' || key === 'csound' || key.charAt(0) === 'd') this.tractDirty = true;
+      if (key === 'length' || key === 'haustra' || key === 'csound' || key.charAt(0) === 'd' || key === 'rwidth' || key === 'rlen' || key === 'rfold') this.tractDirty = true;
     }
   };
 
@@ -103,10 +129,7 @@
     var prev = 0;
     for (var i = 0; i < N; i++) {
       var pos = i / (N - 1) * reach / MAXN;
-      var f = pos * (NSEG - 1), a = Math.floor(f), b = Math.min(NSEG - 1, a + 1), t = f - a;
-      var d = p['d' + a] * (1 - t) + p['d' + b] * t;
-      var bump = pos < 0.09 ? 0 : 0.5 + 0.5 * Math.cos(TAU * 23 * pos);
-      d = 0.12 + d * (1 - p.haustra * 0.55 * bump);
+      var d = 0.12 + profile(p, pos);
       var area = d * d;
       this.k[i] = i === 0 ? 0 : (prev - area) / (prev + area);
       prev = area;
@@ -118,6 +141,13 @@
     if (this.blips.length > 5) return;
     var f = 220 * Math.pow(2, (this.rnd() * 0.5 + 0.5) * 2.6);
     this.blips.push({ ph: 0, inc: TAU * f / this.sr, amp: amp, dec: Math.exp(-1 / (this.sr * (0.004 + 0.012 * (this.rnd() * 0.5 + 0.5)))), chirp: 1 + 0.00004 * (1 + this.rnd()) });
+  };
+
+  /* A short low flap: gas catching on a fold. */
+  Engine.prototype.flap = function (amp) {
+    if (this.blips.length > 7) return;
+    var f = 140 * Math.pow(2, (this.rnd() * 0.5 + 0.5) * 1.6);
+    this.blips.push({ ph: 0, inc: TAU * f / this.sr, amp: amp, dec: Math.exp(-1 / (this.sr * 0.0035)), chirp: 0.99998 });
   };
 
   /* Fill out[offset .. offset+n) with mono samples. */
@@ -137,8 +167,9 @@
     var ap = 0.25 + 1.6 * s.aperture;
     var stickAmt = 0.25 * s.wet;
     /* rectum behind it */
-    var dNear = (s.d0 + s.d1) * 0.5, dMin = Math.min(s.d2, s.d3, s.d4, s.d5);
-    var C = (0.0012 + 0.006 * dNear * dNear) * clamp(Math.pow(95 / fNat, 0.9), 0.2, 2.5);   /* a tighter valve couples to less of the chamber */
+    var dMin = Math.min(s.d2, s.d3, s.d4, s.d5);
+    var C = (0.0012 + 0.006 * s.rwidth * s.rwidth) * (0.35 + 1.3 * s.rstretch) * (0.75 + 0.6 * s.rlen)
+      * clamp(Math.pow(95 / fNat, 0.9), 0.2, 2.5);   /* a tighter valve couples to less of the chamber */
     var Rs = 0.5 + 2.0 * (1 - dMin) * (1 - dMin);
     var pMax = 0.25 + 1.75 * s.push;
     /* cheeks */
@@ -159,7 +190,14 @@
     var airAmt = 0.02 + 0.5 * s.air * s.air;
     var wetRate = s.wet * s.wet * 260;
     var vol = s.volume * 0.9;
-    var envUp = 1 - Math.exp(-1 / (sr * 0.012)), envDn = 1 - Math.exp(-1 / (sr * 0.05));
+    /* rectum: a baggy wall takes longer to pressurise and wobbles while it empties */
+    var envUp = 1 - Math.exp(-1 / (sr * (0.012 + 0.16 * s.rstretch * s.rstretch))), envDn = 1 - Math.exp(-1 / (sr * 0.05));
+    var wobF = TAU * (2.5 + 7 * (1 - s.rstretch)) * dt, wobD = 0.6 * Math.pow(Math.max(0, s.rstretch - 0.1), 1.3);
+    /* the ampulla is a bottle with the canal for a neck: a bigger chamber booms lower */
+    var vol2 = (0.2 + s.rwidth * s.rwidth) * (0.5 + s.rlen);
+    var fH = clamp(70 / Math.sqrt(vol2), 45, 240), hbF = 2 * Math.sin(Math.PI * fH / sr), hbQ = 1 / (7 - 5 * s.rfold);
+    var hbG = (0.15 + 0.9 * s.rwidth) * (0.4 + 0.6 * s.reson);
+    var flapRate = s.rfold * s.rfold * 140;
     var drain = dt / (0.12 + 2.4 * s.gas * s.gas);        /* reservoir seconds at unit flow */
     var fill = dt * (0.03 + 0.9 * s.refill * s.refill);
     var kc = 9, zc = 0.5, inert = 0.0035 + 0.004 * s.flop;
@@ -173,6 +211,7 @@
       env += (target - env) * (target > env ? envUp : envDn);
       var gasF = reserve > 0.25 ? 1 : reserve * 4;
       var pSup = pMax * env * (0.25 + 0.75 * gasF) * (reserve > 0.002 ? 1 : 0);
+      if (wobD > 0) { this.wph += wobF * (1 + 0.2 * this.wander); pSup *= 1 + wobD * (Math.sin(this.wph) + 0.35 * Math.sin(2.03 * this.wph)); }
 
       /* slow wander of the valve's natural rate */
       if (--this.wanderT <= 0) { this.wanderTarget = this.rnd(); this.wanderT = sr * (0.01 + 0.05 * (this.rnd() * 0.5 + 0.5)); }
@@ -241,6 +280,14 @@
       this.bp1 += svF * hp;
       y += this.bp1 * 1.6;
 
+      /* the rectal chamber rings, excited by the gas leaving it */
+      this.hb2 += hbF * this.hb1;
+      var hbx = (u1 - uAvg) - this.hb2 - hbQ * this.hb1;
+      this.hb1 += hbF * hbx;
+      y += this.hb1 * hbG * hbQ * 0.45;
+      /* gas catching on the rectal folds */
+      if (flapRate > 0 && u1 > 0.05 && (this.rnd() * 0.5 + 0.5) < flapRate * dt * u1) this.flap(0.06 + 0.25 * s.rfold * Math.min(1, u1));
+
       /* bubbles */
       if (wetRate > 0 && u1 > 0.02 && (white * 0.5 + 0.5) < wetRate * dt * (0.3 + u1)) {
         this.blip(0.1 + 0.35 * s.wet * Math.min(1, u1 * 2));
@@ -282,7 +329,7 @@
     this.x1 = -0.2; this.v1 = 0; this.u1 = 0; this.x2 = 0; this.v2 = 0; this.u2 = 0;
     this.pUp = 0; this.pC = 0; this.pT = 0; this.uAvg = 0; this.prevU = 0;
     this.R.fill(0); this.L.fill(0);
-    this.bp1 = this.bp2 = this.lp1 = this.lp2 = this.rum = this.dcx = this.dcy = 0;
+    this.bp1 = this.bp2 = this.lp1 = this.lp2 = this.rum = this.dcx = this.dcy = this.hb1 = this.hb2 = 0;
     this.blips.length = 0;
   };
 
