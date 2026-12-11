@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brown Trombone</title>
+<meta name="description" content="A rear end that answers in farts. A physical model of the sound, anatomy you can adjust, a 3D viewer, and five kinds of cloud.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='17' r='10' fill='%23e2a48a'/%3E%3Ccircle cx='21' cy='17' r='10' fill='%23e2a48a'/%3E%3Cpath d='M16 8v17' stroke='%23a8644f' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+  :root { --ink: #2b1b17; --paper: #fbf3ee; --pink: #f4a3b4; --deep: #b3475f; --line: #e3cfc6; --soft: #f6e6df; --brown: #6b4a2b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 16px/1.5 Georgia, "Times New Roman", serif; }
+  a { color: var(--deep); }
+  header { padding: 14px 20px 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+  h1 { margin: 0; font-size: 2em; font-weight: normal; letter-spacing: -.01em; }
+  header p { margin: 0; color: #6d564e; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 16px; padding: 8px 20px 20px; max-width: 1500px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 8px 10px 20px; } h1 { font-size: 1.6em; } }
+
+  #stage { position: relative; height: min(62vh, 620px); min-height: 340px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background-size: cover; background-position: center; touch-action: none; user-select: none; }
+  #stage.bg-studio { background: radial-gradient(ellipse at 50% 35%, #fff 0%, #f7e7e0 55%, #e9cfc4 100%); }
+  #stage.bg-green { background: #00b140; }
+  #stage.bg-blue { background: #0047bb; }
+  #stage.bg-black { background: #000; }
+  #stage.bg-tile { background-color: #dfeef0; background-image: linear-gradient(#b9d3d6 2px, transparent 2px), linear-gradient(90deg, #b9d3d6 2px, transparent 2px); background-size: 56px 56px; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #butt { z-index: 2; cursor: grab; } #butt:active { cursor: grabbing; }
+  #cloud { z-index: 3; pointer-events: none; }
+  #gauge { position: absolute; z-index: 5; left: 10px; top: 10px; width: 132px; height: 20px; border: 1px solid rgba(0,0,0,.45); border-radius: 10px; background: rgba(255,255,255,.6); overflow: hidden; font: 11px/18px Verdana, sans-serif; }
+  #gauge i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #b08a4f, #d9c06a); transform-origin: left; }
+  #gauge span { position: relative; padding-left: 9px; color: #2b1b17; }
+  #hint { position: absolute; z-index: 5; right: 10px; top: 10px; font: 11px Verdana, sans-serif; color: rgba(0,0,0,.55); background: rgba(255,255,255,.55); padding: 3px 8px; border-radius: 10px; }
+  #subs { position: absolute; z-index: 5; left: 10px; right: 150px; bottom: 10px; pointer-events: none; text-shadow: 0 1px 0 #fff, 0 0 6px #fff; }
+  #ono { font: italic bold 1.2em/1.25 Georgia, serif; }
+  #ono span, #trans span { opacity: .38; transition: opacity .1s; } #ono span.on, #trans span.on { opacity: 1; } #ono span.now { color: var(--deep); }
+  #trans { font: .92em/1.3 Verdana, sans-serif; margin-top: 2px; }
+  #stage.bg-black #subs, #stage.bg-blue #subs { color: #fff; text-shadow: 0 1px 2px #000; }
+  #push { position: absolute; z-index: 6; right: 10px; bottom: 10px; width: 128px; height: 74px; border: 2px solid var(--ink); border-radius: 10px; background: var(--pink); color: var(--ink); font: bold 1.3em Georgia, serif; cursor: pointer; box-shadow: 0 4px 0 var(--ink); touch-action: none; }
+  #push small { display: block; font: 10px Verdana, sans-serif; font-weight: normal; }
+  #push.down { transform: translateY(4px); box-shadow: none; background: #e97f97; }
+  #soundgate { position: absolute; z-index: 7; left: 50%; top: 46px; transform: translateX(-50%); background: var(--ink); color: #fff; font: 13px Verdana, sans-serif; padding: 6px 14px; border-radius: 16px; pointer-events: none; }
+  #soundgate.off { display: none; }
+
+  figure { margin: 12px 0 0; }
+  #diagram { width: 100%; height: 390px; display: block; border: 1px solid var(--line); border-radius: 6px; background: #fff; touch-action: none; cursor: crosshair; }
+  figcaption { font-size: .86em; color: #6d564e; margin-top: 4px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--ink); }
+  .tabs button { font: inherit; padding: 6px 11px; border: 1px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--soft); cursor: pointer; margin-bottom: -1px; color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--paper); border-bottom: 1px solid var(--paper); font-weight: bold; }
+  .pane { display: none; padding: 12px 2px 0; } .pane.on { display: block; }
+  h2 { font-size: 1.02em; margin: 16px 0 4px; border-bottom: 1px solid var(--line); } h2:first-child { margin-top: 0; }
+  .row { display: grid; grid-template-columns: 9.5em 1fr 2.6em; align-items: center; gap: 8px; margin: 3px 0; font: 13px Verdana, sans-serif; }
+  .row output { text-align: right; color: #6d564e; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--deep); margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+  .chips button, .btn { font: 13px Verdana, sans-serif; padding: 4px 10px; border: 1px solid var(--ink); border-radius: 14px; background: #fff; cursor: pointer; color: var(--ink); }
+  .chips button:hover, .btn:hover { background: var(--pink); } .chips button.on { background: var(--ink); color: #fff; }
+  .slot { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; margin: 4px 0; font: 13px Verdana, sans-serif; align-items: center; }
+  select, input[type=text], input[type=color], input[type=file] { font: 13px Verdana, sans-serif; }
+  select { padding: 3px; max-width: 100%; }
+  label.chk { display: block; font: 13px Verdana, sans-serif; margin: 4px 0; }
+  .note { font-size: .86em; color: #6d564e; margin: 6px 0; }
+  #gasBar { display: flex; height: 22px; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+  #gasBar i { display: block; min-width: 1px; }
+  #gasLegend, #bioRead { font: 12px/1.7 Verdana, sans-serif; }
+  #gasLegend span { margin-right: 10px; white-space: nowrap; } #gasLegend b { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 1px solid rgba(0,0,0,.3); }
+  #bioRead { margin: 6px 0 2px; } #bioRead span { display: block; }
+  @media (max-width: 900px) { #diagram { height: 300px; } }
+  @media (pointer: coarse) { .kbd { display: none; } }
+  @media (max-width: 560px) { #hint { top: 36px; left: 10px; right: auto; } }
+
+  #log { height: min(38vh, 360px); min-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 8px 10px; }
+  #log p { margin: 0 0 9px; } #log .you { color: #4a3a35; font: 14px Verdana, sans-serif; } #log .you::before { content: "you: "; color: #9a827a; }
+  #log .or b { font: italic bold 1.05em Georgia, serif; color: var(--deep); } #log .or small { display: block; font: 13px Verdana, sans-serif; color: #4a3a35; }
+  #log.hide-trans .or small { display: none; }
+  #say { display: flex; gap: 6px; margin-top: 8px; }
+  #say input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--ink); border-radius: 4px; font-size: 15px; }
+  #say button { padding: 6px 12px; border: 1px solid var(--ink); border-radius: 4px; background: var(--pink); font: bold 14px Verdana, sans-serif; cursor: pointer; color: var(--ink); }
+  #mic.on { background: #d6263c; color: #fff; }
+  progress { width: 100%; height: 10px; }
+  details { margin-top: 14px; } summary { cursor: pointer; } details p { font-size: .92em; margin: .5em 0; }
+  footer { padding: 0 20px 24px; font-size: .86em; color: #6d564e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Brown Trombone</h1>
+  <p>A rear end that answers in farts. Say something to it, or work the equipment yourself.</p>
+</header>
+
+<main>
+  <div>
+    <div id="stage" class="bg-studio">
+      <canvas id="cloud"></canvas>
+      <canvas id="butt"></canvas>
+      <div id="gauge" title="Gas left in the tank"><i></i><span>gas</span></div>
+      <div id="hint">drag to turn &middot; tap a cheek to poke it &middot; scroll or pinch to zoom</div>
+      <div id="soundgate">Tap anywhere to turn the sound on</div>
+      <div id="subs"><div id="ono"></div><div id="trans"></div></div>
+      <button id="push" type="button" title="Hold to push. The Space bar does the same.">PUSH<small>hold<span class="kbd">, or hold Space</span></small></button>
+    </div>
+    <figure>
+      <canvas id="diagram"></canvas>
+      <figcaption>The large intestine from the front, and the anal canal enlarged. Drag a white dot to widen or narrow that stretch of colon. Drag the black marker to set how far up the gas reaches. In the enlarged view, drag sideways across the canal to set how far it opens, and across the cheeks to clench or part them. Press on the gas to push.</figcaption>
+    </figure>
+  </div>
+
+  <div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="talk" aria-selected="true">Talk</button>
+      <button type="button" role="tab" data-tab="anatomy" aria-selected="false">Anatomy</button>
+      <button type="button" role="tab" data-tab="bio" aria-selected="false">Microbiome</button>
+      <button type="button" role="tab" data-tab="body" aria-selected="false">Body</button>
+      <button type="button" role="tab" data-tab="cloud" aria-selected="false">Cloud</button>
+    </div>
+
+    <section class="pane on" id="pane-talk">
+      <div id="log" aria-live="polite"></div>
+      <form id="say" autocomplete="off">
+        <input id="msg" type="text" placeholder="Ask the Oracle something" maxlength="300" aria-label="Message">
+        <button id="mic" type="button" title="Speak instead of typing">mic</button>
+        <button type="submit">Ask</button>
+      </form>
+      <label class="chk"><input type="checkbox" id="optTrans" checked> Show the translation</label>
+      <label class="chk"><input type="checkbox" id="optReshape" checked> Let each answer change the Oracle's shape and plumbing</label>
+      <h2>Brain</h2>
+      <p class="note" id="brainNote"></p>
+      <p><button class="btn" type="button" id="loadModel">Load the larger brain (SmolLM2, about 130 MB)</button> <button class="btn" type="button" id="useSmall" hidden>Go back to the small brain</button></p>
+      <progress id="modelProg" max="1" value="0" hidden></progress>
+      <p class="note" id="modelNote">The larger brain is a real language model of 135 million parameters that runs in this tab. Loading it fetches a code library from jsdelivr.net and the model from huggingface.co. Nothing you type leaves your computer with either brain.</p>
+    </section>
+
+    <section class="pane" id="pane-anatomy">
+      <h2>Recipes</h2>
+      <div class="chips" id="recipes"></div>
+      <h2>Parts</h2>
+      <div class="slot"><label for="modSphincter">Sphincter</label><select id="modSphincter"></select></div>
+      <div class="slot"><label for="modColon">Colon</label><select id="modColon"></select></div>
+      <div class="slot"><label for="modCheeks">Cheeks</label><select id="modCheeks"></select></div>
+      <div id="synthRows"></div>
+      <h2>Room</h2>
+      <div class="chips" id="rooms"><button type="button" data-room="dry" class="on">Open air</button><button type="button" data-room="bath">Bathroom</button><button type="button" data-room="hall">Cathedral</button></div>
+      <p><button class="btn" type="button" id="resetSynth">Reset the plumbing</button></p>
+    </section>
+
+    <section class="pane" id="pane-bio">
+      <p class="note">What lives in the colon, and what it is fed, decides what the gas is made of. That sets how much there is, how it smells, and how fast sound travels through it.</p>
+      <div class="chips" id="bioPresets"></div>
+      <div id="gasBar" aria-hidden="true"></div>
+      <div id="gasLegend"></div>
+      <div id="bioRead"></div>
+      <div id="bioRows"></div>
+      <p class="note">The coloured dots in the drawing are the residents. The model is a simplification: real hydrogen sulphide is counted in parts per million, and real guts differ a great deal from person to person.</p>
+    </section>
+
+    <section class="pane" id="pane-body">
+      <div id="bodyRows"></div>
+      <div class="slot"><label for="skin">Skin</label><input type="color" id="skin" value="#e2a48a"></div>
+      <div class="chips" id="skins"></div>
+      <label class="chk"><input type="checkbox" id="optRing" checked> Draw the valve</label>
+      <label class="chk"><input type="checkbox" id="optTurn" checked> Turn slowly from side to side</label>
+      <p><button class="btn" type="button" id="jiggle">Jiggle</button> <button class="btn" type="button" id="resetBody">Reset the body</button></p>
+    </section>
+
+    <section class="pane" id="pane-cloud">
+      <h2>Cloud</h2>
+      <div class="chips" id="modes">
+        <button type="button" data-mode="brown" class="on">Brown</button>
+        <button type="button" data-mode="green">Green</button>
+        <button type="button" data-mode="rainbow">Rainbow with glitter</button>
+        <button type="button" data-mode="custom">Your colour</button>
+        <button type="button" data-mode="image">Your picture</button>
+      </div>
+      <div class="slot"><label for="cloudColor">Colour</label><input type="color" id="cloudColor" value="#c8a2ff"></div>
+      <div class="slot"><label for="cloudImage">Picture</label><input type="file" id="cloudImage" accept="image/*"></div>
+      <p class="note">With a picture, the cloud works as a matte: the picture shows only where the gas is, and spreads as the gas spreads. The file stays on your computer.</p>
+      <label class="chk"><input type="checkbox" id="optGlitter"> Add glitter to any cloud</label>
+      <label class="chk"><input type="checkbox" id="optAuto" checked> Let the Oracle pick the cloud when it answers</label>
+      <div id="cloudRows"></div>
+      <h2>Backdrop</h2>
+      <div class="chips" id="bgs">
+        <button type="button" data-bg="studio" class="on">Studio</button>
+        <button type="button" data-bg="tile">Bathroom tile</button>
+        <button type="button" data-bg="green">Green screen</button>
+        <button type="button" data-bg="blue">Blue screen</button>
+        <button type="button" data-bg="black">Black</button>
+      </div>
+      <div class="slot"><label for="bgImage">Your backdrop</label><input type="file" id="bgImage" accept="image/*"></div>
+      <p class="note">The green and blue screens are flat colours, so a screen recording of this page can be keyed in a video editor.</p>
+      <p><button class="btn" type="button" id="clearCloud">Clear the air</button></p>
+    </section>
+
+    <details>
+      <summary>How it works</summary>
+      <p><b>The sound</b> is not a recording. It is calculated, sample by sample, from a small physical model: gas held under pressure in the rectum, a sphincter treated as a sprung mass that the pressure pushes open and that snaps shut again (the same mechanism as a brass player's lips), a colon behind it that resonates like a soft pipe, and two cheeks in front that flap. Every slider is a property of one of those parts.</p>
+      <p><b>The speech.</b> The Oracle's answer is written first, in English. Each syllable then becomes one event for the valve: the vowel sets the pitch, the consonant before it sets the attack (a stop, a hiss or a glide), and punctuation sets the melody of the sentence. The transcription above the translation is made from the same events.</p>
+      <p><b>The brain.</b> The small brain is a table of reply lines and a Markov chain built from them when the page loads. <span id="brainStats"></span> The larger brain is optional and is described on the Talk tab.</p>
+      <p><b>The colon</b> in the model is as long as a real one, about 1.3 metres, and only the part that holds gas resonates. The rectum has no pouches, as in life. The gas mixture from the Microbiome tab sets the speed of sound in that column: hydrogen makes it faster and the resonances higher, carbon dioxide slower.</p>
+      <p><b>The body</b> is drawn from a formula for its surface, not from a model file, so each measurement can change while it moves. The cheeks hang on springs.</p>
+      <p><b>The microphone</b> button uses your browser's own speech recognition. In some browsers that sends the audio to the browser maker to be transcribed.</p>
+      <p>The idea of an anatomy you play with your hands comes from Neil Thapen's <a href="https://dood.al/pinktrombone/">Pink Trombone</a>, a model of the human voice. No code from it is used here.</p>
+    </details>
+  </div>
+</main>
+
+<footer>
+  <a href="../" title="myceliation">myceliation</a> &middot; Viral Public License &middot; <a href="https://github.com/myceliation/fart">source</a>
+</footer>
+
+<script src="corpus.js"></script>
+<script src="dsp.js"></script>
+<script src="brain.js"></script>
+<script src="butt.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
